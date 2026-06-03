@@ -44,6 +44,7 @@ function ensureBuiltArtifacts() {
   const expectedArtifacts = [
     join(root, 'gsd-core', 'bin', 'lib', 'semver-compare.cjs'),
     join(root, 'gsd-core', 'bin', 'lib', 'edge-probe.cjs'),
+    join(root, 'gsd-core', 'bin', 'lib', 'probe-core.cjs'),
   ];
   const anyMissing = expectedArtifacts.some(p => !existsSync(p));
   if (!anyMissing) return;
