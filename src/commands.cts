@@ -734,7 +734,7 @@ function cmdPrSubrepo(
   if (!branch) {
     error('--branch required');
   }
-  if (!commitMessage || (commitMessage as string).startsWith('--')) {
+  if (!commitMessage || commitMessage.startsWith('--')) {
     error('commit message required');
   }
 
@@ -743,7 +743,8 @@ function cmdPrSubrepo(
     error(`Sub-repo not found: ${repoCwd}`);
   }
 
-  // 1. Collect changed files via porcelain status — explicit, never git add -A
+  // 1. Collect changed files via porcelain status — explicit, never git add -A.
+  //    ?? (untracked) lines are excluded — only stage tracked modifications.
   const statusResult = execGit(['status', '--porcelain'], { cwd: repoCwd });
   if (statusResult.exitCode !== 0) {
     error(`git status failed in ${repo}: ${statusResult.stderr}`);
@@ -752,8 +753,12 @@ function cmdPrSubrepo(
   const changedFiles: string[] = statusResult.stdout
     .split('\n')
     .filter(Boolean)
+    .filter(line => !line.startsWith('??'))
     .flatMap(line => {
-      const file = line.slice(3).trim();
+      // execGit trims the entire stdout string, which strips the leading X-status
+      // space from the first output line only. Detect that case via line[2] and
+      // slice accordingly (3 for full "XY PATH", 2 for trimmed "Y PATH").
+      const file = (line[2] === ' ' ? line.slice(3) : line.slice(2)).trim();
       // Porcelain renames: "old -> new" — stage both so git tracks the move
       const arrowIdx = file.indexOf(' -> ');
       return arrowIdx !== -1
@@ -820,6 +825,7 @@ function cmdPrSubrepo(
   // 8. Push with --set-upstream so gh pr create can find the branch
   const pushResult = execGit(['push', '--set-upstream', 'origin', branch as string], { cwd: repoCwd });
   if (pushResult.exitCode !== 0) {
+    rollback();
     error(`Failed to push ${branch} in ${repo}: ${pushResult.stderr}`);
   }
 

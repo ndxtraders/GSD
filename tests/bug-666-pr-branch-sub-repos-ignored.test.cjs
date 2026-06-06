@@ -39,8 +39,13 @@ function gitInit(dir) {
   execFileSync('git', ['init'], { cwd: dir, stdio: 'pipe' });
   execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, stdio: 'pipe' });
   execFileSync('git', ['config', 'user.name', 'Test'], { cwd: dir, stdio: 'pipe' });
+  // Pre-commit fixture files so tests can modify tracked files (porcelain " M", not "??")
+  // cmdPrSubrepo filters out untracked ?? lines — tests must use tracked modifications.
   fs.writeFileSync(path.join(dir, '.gitkeep'), '');
-  execFileSync('git', ['add', '.gitkeep'], { cwd: dir, stdio: 'pipe' });
+  fs.writeFileSync(path.join(dir, 'feature.js'), '// initial\n');
+  fs.writeFileSync(path.join(dir, 'a.js'), '// initial\n');
+  fs.writeFileSync(path.join(dir, 'b.js'), '// initial\n');
+  execFileSync('git', ['add', '.gitkeep', 'feature.js', 'a.js', 'b.js'], { cwd: dir, stdio: 'pipe' });
   execFileSync('git', ['commit', '-m', 'chore: initial commit'], { cwd: dir, stdio: 'pipe' });
 }
 
@@ -88,6 +93,7 @@ describe('bug #666 — cmdPrSubrepo seam (behavioral)', () => {
   });
 
   test('pr-subrepo happy path: branch created, files staged explicitly, commit pushed', () => {
+    // Overwrite tracked file (porcelain " M") — untracked ?? lines are filtered by design
     fs.writeFileSync(path.join(subDir, 'feature.js'), 'module.exports = 42;\n');
 
     const res = runGsdTools(
@@ -108,6 +114,7 @@ describe('bug #666 — cmdPrSubrepo seam (behavioral)', () => {
   });
 
   test('pr-subrepo stages files explicitly — result.files lists every changed file', () => {
+    // Overwrite tracked files (porcelain " M") — untracked ?? lines are filtered by design
     fs.writeFileSync(path.join(subDir, 'a.js'), '1\n');
     fs.writeFileSync(path.join(subDir, 'b.js'), '2\n');
 

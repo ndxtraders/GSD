@@ -48,7 +48,7 @@ A non-zero exit code means the key is absent; treat that as "no sub-repos config
 ```bash
 SUB_REPOS_JSON=$(gsd_run query config-get planning.sub_repos 2>/dev/null)
 if [ $? -ne 0 ] || [ -z "$SUB_REPOS_JSON" ] || [ "$SUB_REPOS_JSON" = "null" ] || [ "$SUB_REPOS_JSON" = "[]" ]; then
-  # Not configured or empty — skip this step, continue to analyze_commits
+  : # Not configured or empty — skip to analyze_commits
 fi
 ```
 
